@@ -2,7 +2,6 @@
 
 namespace Http\Forms;
 
-use Core\ValidationException;
 use Core\Validator;
 
 class LoginForm
@@ -18,8 +17,6 @@ class LoginForm
         if (!Validator::string($attributes['password'])) {
             $this->errors['password'] = 'Da una contraseña válida';
         }
-
-        return empty($this->errors);
     }
 
     public static function validate($attributes)
@@ -48,5 +45,7 @@ class LoginForm
     public function error($field, $message)
     {
         $this->errors[$field] = $message;
+
+        return $this;
     }
 }
