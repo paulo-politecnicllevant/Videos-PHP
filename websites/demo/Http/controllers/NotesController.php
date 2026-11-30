@@ -4,6 +4,7 @@ namespace Http\controllers;
 use Core\App;
 use Core\Database;
 use Core\Validator;
+use Http\Notes\NoteDAOInterface;
 use Http\Notes\NoteFactory;
 
 class NotesController
