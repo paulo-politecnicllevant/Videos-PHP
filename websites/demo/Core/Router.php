@@ -57,6 +57,15 @@ class Router{
             if ($route['uri'] === $uri && $route['method'] === strtoupper($method)) {
                 Middleware::resolve($route['middleware']);
 
+                //Si hay un @, separao el controlador y el método que he de llamar
+                if (str_contains($route['controller'], '@')) {
+                    [$controller, $action] = explode('@', $route['controller']);
+
+                    $class = 'Http\\controllers\\' . $controller;
+
+                    return (new $class)->$action();
+                }
+
                 return require base_path('Http/controllers/' . $route['controller']);
             }
         }
@@ -77,5 +86,4 @@ class Router{
 
         die();
     }
-
 }
