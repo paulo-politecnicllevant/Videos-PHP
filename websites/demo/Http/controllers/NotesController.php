@@ -9,47 +9,52 @@ use Http\Notes\NoteFactory;
 class NotesController
 {
 
-    private $notes;
+    private NoteDAOInterface $notes;
 
     public function __construct()
     {
         $this->notes = NoteFactory::create();
     }
 
-    private function db()
+    private function currentUserId(): int
     {
-        return App::resolve(Database::class);
+        $userId = $_SESSION['user']['id'] ?? null;
+
+        if ($userId === null) {
+            redirect('/login');
+        }
+
+        return (int) $userId;
+    }
+
+    private function authorized($id): array
+    {
+        $note = $this->notes->findById((int) $id);
+
+        authorize((int) $note['user_id'] === $this->currentUserId());
+
+        return $note;
     }
 
     public function index()
     {
-        $notes = $this->db()->query('SELECT * FROM notes WHERE user_id = 1')->get();
-
         view('notes/index.view.php', [
             'heading' => 'My Notes',
-            'notes' => $notes
+            'notes' => $this->notes->allByUserId($this->currentUserId())
         ]);
     }
 
     public function show()
     {
-        $currentUserId = 1;
-
-        $note = $this->db()->query('SELECT * FROM notes where id = :id', [
-            'id' => $_GET['id']
-        ])->findOrFail();
-
-        authorize($note['user_id'] === $currentUserId);
-
-        view("notes/show.view.php", [
-            'heading' => 'Notes',
-            'note' => $note
+        view('notes/show.view.php', [
+            'heading' => 'Note',
+            'note' => $this->authorized($_GET['id'] ?? 0)
         ]);
     }
 
     public function create()
     {
-        view("notes/create.view.php", [
+        view('notes/create.view.php', [
             'heading' => 'Create Note',
             'errors' => []
         ]);
@@ -57,93 +62,53 @@ class NotesController
 
     public function store()
     {
-        $errors = [];
+        $body = $_POST['body'] ?? '';
 
-        if (! Validator::string($_POST['body'], 1, 1000)) {
-            $errors['body'] = 'A body of no more than 1000 characters is required';
-        }
-
-        if (! empty($errors)) {
-            return view("notes/create.view.php", [
+        if (! Validator::string($body, 1, 1000)) {
+            return view('notes/create.view.php', [
                 'heading' => 'Create Note',
-                'errors' => $errors
+                'errors' => ['body' => 'A body of no more than 1000 characters is required']
             ]);
         }
 
-        $this->db()->query('INSERT INTO notes(body, user_id) VALUES(:body, :user_id)', [
-            'body' => $_POST['body'],
-            'user_id' => 1,
-        ]);
+        $this->notes->create($body, $this->currentUserId());
 
-        header('location: /notes');
-        die();
+        redirect('/notes');
     }
 
     public function edit()
     {
-        $currentUserId = 1;
-
-        $note = $this->db()->query('select * from notes where id = :id', [
-            'id' => $_GET['id']
-        ])->findOrFail();
-
-        authorize($note['user_id'] === $currentUserId);
-
-        view("notes/edit.view.php", [
+        view('notes/edit.view.php', [
             'heading' => 'Edit Note',
             'errors' => [],
-            'note' => $note
+            'note' => $this->authorized($_GET['id'] ?? 0)
         ]);
     }
 
     public function update()
     {
-        $currentUserId = 1;
+        $note = $this->authorized($_POST['id'] ?? 0);
+        $body = $_POST['body'] ?? '';
 
-        $note = $this->db()->query('select * from notes where id = :id', [
-            'id' => $_POST['id']
-        ])->findOrFail();
-
-        authorize($note['user_id'] === $currentUserId);
-
-        $errors = [];
-
-        if (! Validator::string($_POST['body'], 1, 1000)) {
-            $errors['body'] = 'A body of no more than 1,000 characters is required.';
-        }
-
-        if (count($errors)) {
+        if (! Validator::string($body, 1, 1000)) {
             return view('notes/edit.view.php', [
                 'heading' => 'Edit Note',
-                'errors' => $errors,
+                'errors' => ['body' => 'A body of no more than 1000 characters is required'],
                 'note' => $note
             ]);
         }
 
-        $this->db()->query('update notes set body = :body where id = :id', [
-            'id' => $_POST['id'],
-            'body' => $_POST['body']
-        ]);
+        $this->notes->update($note['id'], $this->currentUserId(), $body);
 
-        header('location: /notes');
-        die();
+        redirect('/notes');
     }
 
     public function destroy()
     {
-        $currentUserId = 1;
+        $note = $this->authorized($_POST['id'] ?? 0);
 
-        $note = $this->db()->query('SELECT * FROM notes where id = :id', [
-            'id' => $_POST['id']
-        ])->findOrFail();
+        $this->notes->delete($note['id'], $this->currentUserId());
 
-        authorize($note['user_id'] === $currentUserId);
-
-        $this->db()->query('DELETE FROM notes WHERE id = :id', [
-            'id' => $_POST['id']
-        ]);
-
-        header('location: /notes');
-        exit();
+        redirect('/notes');
     }
 }
