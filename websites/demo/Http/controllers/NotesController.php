@@ -27,7 +27,8 @@ class NotesController
         return (int) $userId;
     }
 
-    private function authorized($id): array
+    //Comprueba si el usuario está autorizado para la interaccion con las notas
+    private function authorized($id)
     {
         $note = $this->notes->findById((int) $id);
 
