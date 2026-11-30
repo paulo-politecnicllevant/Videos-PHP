@@ -13,9 +13,7 @@ class Authenticator
 
         if($user){
             if(password_verify($password, $user['password'])){
-                $this->login([
-                    'email' => $email
-                ]);
+                $this->login($user);
 
                 return true;
             }
@@ -27,6 +25,7 @@ class Authenticator
     public function login($user)
     {
         $_SESSION['user'] = [
+            'id' => $user['id'],
             'email' => $user['email']
         ];
 

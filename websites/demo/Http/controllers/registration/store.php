@@ -3,6 +3,7 @@
 use Core\App;
 use Core\Database;
 use Core\Validator;
+use Core\Authenticator;
 
 $db = App::resolve(Database::class);
 
@@ -37,9 +38,13 @@ if ($user) {
         'password' => password_hash($password, PASSWORD_BCRYPT)
     ]);
 
-    login([
+    $user = $db->query('SELECT * FROM users WHERE email = :email', [
         'email' => $email
-    ]);
+    ])->find();
+
+    (new Authenticator)->login($user);
+
+    redirect('/');
 
     header('location: /');
     exit();
