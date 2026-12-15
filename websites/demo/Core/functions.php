@@ -52,3 +52,47 @@ function old($key, $default = '')
 {
     return Core\Session::get('old')[$key] ?? $default;
 }
+
+//Función para leer la cabezera
+function requestHeader($name)
+{
+    $headers = array_change_key_case(getallheaders());
+
+    return $headers[strtolower($name)] ?? '';
+}
+
+//Función para extraer el token
+function bearerToken()
+{
+    return preg_match('/^Bearer\s+(\S+)$/i', requestHeader('Authorization'), $matches)
+        ? $matches[1]
+        : null;
+}
+
+//Funcion para comprobar si la peticion viene de un cliente REST o del navegador
+function wantsJson()
+{
+    return str_contains(requestHeader('Accept'), 'application/json')
+        || str_contains(requestHeader('Content-Type'), 'application/json')
+        || bearerToken() !== null;
+}
+
+function input($key, $default = null)
+{
+    $data = str_contains(requestHeader('Content-Type'), 'application/json')
+        ? json_decode(file_get_contents('php://input'), true)
+        : $_POST;
+
+    $value = $data[$key] ?? null;
+
+    return is_string($value) ? $value : $default;
+}
+
+//Función para añadir el estado y el JSON
+function jsonView($path, $attributes = [], $status = 200)
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+
+    view($path, $attributes);
+}
