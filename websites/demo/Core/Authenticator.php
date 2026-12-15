@@ -6,17 +6,12 @@ class Authenticator
 {
     public function attempt($email, $password)
     {
-        $user = App::resolve(Database::class)
-            ->query('select * from users where email = :email', [
-            'email' => $email
-        ])->find();
+        $user = $this->validate($email, $password);
 
         if($user){
-            if(password_verify($password, $user['password'])){
-                $this->login($user);
+            $this->login($user);
 
-                return true;
-            }
+            return true;
         }
 
         return false;
@@ -35,5 +30,20 @@ class Authenticator
     public function logout()
     {
         Session::destroy();
+    }
+
+    //Valido la sesion
+    public function validate($email, $password)
+    {
+        $user = App::resolve(Database::class)
+            ->query('select * from users where email = :email', [
+                'email' => $email
+            ])->find();
+
+        if($user && password_verify($password, $user['password'])){
+            return $user;
+        }
+
+        return false;
     }
 }
