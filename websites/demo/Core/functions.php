@@ -13,6 +13,13 @@ function dd($value)
 
 function abort($code = 404)
 {
+    //Compruebo si es un JSON
+    if (wantsJson()) {
+        $message = $code === Response::FORBIDDEN ? 'Forbidden' : 'Not found';
+        jsonView('errors.json.php', ['errors' => ['message' => $message]], $code);
+        die();
+    }
+
     http_response_code($code);
 
     require base_path("views/{$code}.php");
