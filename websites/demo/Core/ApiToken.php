@@ -4,7 +4,7 @@ namespace Core;
 
 class ApiToken
 {
-    public const LIFETIME_SECONDS = 3600;
+    public const LIFETIME_SECONDS = 300;
 
     public function create($userId)
     {
