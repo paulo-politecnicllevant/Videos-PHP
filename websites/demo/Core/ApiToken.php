@@ -12,7 +12,7 @@ class ApiToken
 
         //Guardo el hash del token
         $this->db()->query(
-            'INSERT INTO api_tokens(user_id, token_hash, expires_at)
+            'INSERT INTO api_tokens(user_id, token_hash, expira)
              VALUES(:user_id, :token_hash, DATE_ADD(NOW(), INTERVAL ' . self::LIFETIME_SECONDS . ' SECOND))', [
             'user_id' => $userId,
             'token_hash' => $this->hash($token)
@@ -31,7 +31,7 @@ class ApiToken
         return $this->db()->query(
             'SELECT users.id, users.email FROM api_tokens
              JOIN users ON users.id = api_tokens.user_id
-             WHERE api_tokens.token_hash = :token_hash AND api_tokens.expires_at > NOW()', [
+             WHERE api_tokens.token_hash = :token_hash AND api_tokens.expira > NOW()', [
             'token_hash' => $this->hash($token)
         ])->find();
     }
