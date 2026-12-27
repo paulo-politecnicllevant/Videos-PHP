@@ -19,7 +19,8 @@ class NotesController
 
     private function currentUserId(): int
     {
-        $userId = $_SESSION['user']['id'] ?? null;
+        //Cojo el usuario del token si la petición es REST, o de la sesión si es web
+        $userId = authUserId();
 
         if ($userId === null) {
             redirect('/login');

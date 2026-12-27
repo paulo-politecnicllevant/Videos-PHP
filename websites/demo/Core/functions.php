@@ -1,5 +1,6 @@
 <?php
 
+use Core\ApiToken;
 use Core\Response;
 
 function dd($value)
