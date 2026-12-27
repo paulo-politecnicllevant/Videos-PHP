@@ -113,4 +113,32 @@ class NotesController
 
         redirect('/notes');
     }
+
+    //Compruebo si la Id de la nota viene en la URL o en el cuerpo de la petición
+    private function noteId()
+    {
+        return $_GET['id'] ?? input('id', 0);
+    }
+
+    //Respondo a la petición con la vista HTML o con el JSON según el tipo de cliente
+    private function respond($view, $attributes, $status = 200)
+    {
+        if (wantsJson()) {
+            return jsonView("notes/{$view}.json.php", $attributes, $status);
+        }
+
+        return view("notes/{$view}.view.php", $attributes);
+    }
+
+    //Si la nota no es válida, devuelvo un 422 en JSON, o el formulario con el error en web
+    private function invalid($form, $heading, $extra = [])
+    {
+        $errors = ['body' => 'A body of no more than 1000 characters is required'];
+
+        if (wantsJson()) {
+            return jsonView('errors.json.php', ['errors' => $errors], 422);
+        }
+
+        return view("notes/{$form}.view.php", ['heading' => $heading, 'errors' => $errors] + $extra);
+    }
 }
