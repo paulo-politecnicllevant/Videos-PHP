@@ -41,7 +41,7 @@ class NotesController
 
     public function index()
     {
-        view('notes/index.view.php', [
+        return $this->respond('index', [
             'heading' => 'My Notes',
             'notes' => $this->notes->allByUserId($this->currentUserId())
         ]);
@@ -49,9 +49,9 @@ class NotesController
 
     public function show()
     {
-        view('notes/show.view.php', [
+        return $this->respond('show', [
             'heading' => 'Note',
-            'note' => $this->authorized($_GET['id'] ?? 0)
+            'note' => $this->authorized($this->noteId())
         ]);
     }
 
@@ -65,16 +65,18 @@ class NotesController
 
     public function store()
     {
-        $body = $_POST['body'] ?? '';
+        $body = input('body', '');
 
         if (! Validator::string($body, 1, 1000)) {
-            return view('notes/create.view.php', [
-                'heading' => 'Create Note',
-                'errors' => ['body' => 'A body of no more than 1000 characters is required']
-            ]);
+            return $this->invalid('create', 'Create Note');
         }
 
-        $this->notes->create($body, $this->currentUserId());
+        $id = $this->notes->create($body, $this->currentUserId());
+
+        //En REST devuelve la nota creada
+        if (wantsJson()) {
+            return $this->respond('show', ['note' => $this->notes->findById($id)], 201);
+        }
 
         redirect('/notes');
     }
@@ -90,27 +92,32 @@ class NotesController
 
     public function update()
     {
-        $note = $this->authorized($_POST['id'] ?? 0);
-        $body = $_POST['body'] ?? '';
+        $note = $this->authorized($this->noteId());
+        $body = input('body', '');
 
         if (! Validator::string($body, 1, 1000)) {
-            return view('notes/edit.view.php', [
-                'heading' => 'Edit Note',
-                'errors' => ['body' => 'A body of no more than 1000 characters is required'],
-                'note' => $note
-            ]);
+            return $this->invalid('edit', 'Edit Note', ['note' => $note]);
         }
 
         $this->notes->update($note['id'], $this->currentUserId(), $body);
+
+        //En REST devuelve la nota modificada
+        if (wantsJson()) {
+            return $this->respond('show', ['note' => $this->notes->findById($note['id'])]);
+        }
 
         redirect('/notes');
     }
 
     public function destroy()
     {
-        $note = $this->authorized($_POST['id'] ?? 0);
+        $note = $this->authorized($this->noteId());
 
         $this->notes->delete($note['id'], $this->currentUserId());
+
+        if (wantsJson()) {
+            return jsonView('notes/destroy.json.php');
+        }
 
         redirect('/notes');
     }
