@@ -39,6 +39,8 @@ class NoteDAOImpl implements NoteDAOInterface
                 'user_id' => $userId
             ]
         );
+        //Devuelvo el id de la nota creada
+        return (int) $this->db->connection->lastInsertId();
     }
 
     public function update($id, $userId, $body)
