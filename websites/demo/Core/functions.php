@@ -103,3 +103,15 @@ function jsonView($path, $attributes = [], $status = 200)
 
     view($path, $attributes);
 }
+
+//Id del usuario autenticado, uso el token si la petición es REST y si es web uso la sesión
+function authUserId()
+{
+    if (wantsJson()) {
+        $user = (new ApiToken)->findUser(bearerToken());
+
+        return $user ? (int) $user['id'] : null;
+    }
+
+    return $_SESSION['user']['id'] ?? null;
+}
